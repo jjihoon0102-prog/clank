@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI MT5 Auto Trader</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">⚡ AI MT5 Auto Trader</div>
+  <div id="statusPill" class="pill">연결 안 됨</div>
+</header>
+
+<main>
+  <!-- 연결 -->
+  <section id="connectCard" class="card">
+    <h2>브로커 연결</h2>
+    <div class="grid2">
+      <label>모드
+        <select id="mode">
+          <option value="paper">모의 (시뮬레이션 · 테스트용)</option>
+          <option value="mt5">MT5 실계좌/데모 (IC Markets)</option>
+        </select>
+      </label>
+      <label>심볼 <input id="symbol" value="XAUUSD" placeholder="XAUUSD, EURUSD ..."></label>
+      <label class="mt5only">계좌번호(Login) <input id="login" inputmode="numeric" autocomplete="username"></label>
+      <label class="mt5only">비밀번호 <input id="password" type="password" autocomplete="current-password"></label>
+      <label class="mt5only">서버
+        <input id="server" list="servers" value="ICMarketsSC-Demo">
+        <datalist id="servers"></datalist>
+      </label>
+      <label class="mt5only">MT5 terminal64.exe 경로 (선택)
+        <input id="tpath" placeholder="C:\Program Files\MetaTrader 5 IC Markets Global\terminal64.exe">
+      </label>
+      <label class="paperonly">모의 잔고 (USD) <input id="pbal" type="number" value="10000"></label>
+      <label id="tokenWrap" class="hidden">앱 토큰 <input id="token" type="password"></label>
+    </div>
+    <p class="hint">비밀번호는 서버 메모리에만 존재하며 디스크/로그에 저장되지 않습니다. 반드시 <b>데모 계좌로 먼저</b> 충분히 검증하세요.</p>
+    <div class="row">
+      <button id="btnConnect" class="primary">연결</button>
+      <button id="btnDisconnect">연결 해제</button>
+    </div>
+  </section>
+
+  <!-- 컨트롤 + 계좌 -->
+  <section class="card">
+    <div class="row between">
+      <h2>자동매매</h2>
+      <div class="row">
+        <button id="btnStart" class="green">▶ 시작</button>
+        <button id="btnStop">⏸ 중지</button>
+        <button id="btnCloseAll" class="red">전체 청산</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>잔고</span><b id="kBal">-</b></div>
+      <div class="kpi"><span>평가자산</span><b id="kEq">-</b></div>
+      <div class="kpi"><span>오늘 손익</span><b id="kToday">-</b></div>
+      <div class="kpi"><span>승률</span><b id="kWin">-</b></div>
+      <div class="kpi"><span>Profit Factor</span><b id="kPF">-</b></div>
+      <div class="kpi"><span>평균 R</span><b id="kR">-</b></div>
+    </div>
+    <div id="blockReason" class="hint"></div>
+  </section>
+
+  <!-- 차트 -->
+  <section class="card">
+    <div class="row between">
+      <h2 id="chartTitle">차트</h2>
+      <div id="priceNow" class="mono"></div>
+    </div>
+    <div id="chart"></div>
+    <div class="legend"><i class="lg entry"></i>진입가 <i class="lg sl"></i>실시간 SL (수익 방향으로만 이동)</div>
+  </section>
+
+  <div class="cols">
+    <!-- 신호 / 포지션 -->
+    <section class="card">
+      <h2>실시간 판단</h2>
+      <div class="signal">
+        <div id="sigDir" class="dir">대기</div>
+        <div class="meter"><div id="sigBar"></div></div>
+        <div class="mono small" id="sigInfo"></div>
+      </div>
+      <h3>포지션</h3>
+      <div id="posBox" class="mono small">없음</div>
+    </section>
+
+    <!-- AI -->
+    <section class="card">
+      <div class="row between"><h2>AI 학습 현황</h2><button id="btnAiReset" class="small">AI 초기화</button></div>
+      <div class="kpis small3">
+        <div class="kpi"><span>거래모델 샘플</span><b id="aiTS">-</b></div>
+        <div class="kpi"><span>거래모델 정확도</span><b id="aiTA">-</b></div>
+        <div class="kpi"><span>방향모델 샘플</span><b id="aiDS">-</b></div>
+        <div class="kpi"><span>방향모델 정확도</span><b id="aiDA">-</b></div>
+        <div class="kpi"><span>실거래/가상 학습</span><b id="aiRV">-</b></div>
+        <div class="kpi"><span>최적 파라미터</span><b id="aiBest" class="small">-</b></div>
+      </div>
+      <h3>특성 가중치 (무엇을 중요하게 보는가)</h3>
+      <div id="aiWeights"></div>
+      <h3>파라미터 밴딧 (조합별 평균 R)</h3>
+      <div class="tablewrap"><table id="banditTbl"></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>자산 곡선</h2>
+    <div id="eqChart"></div>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <h2>거래 기록</h2>
+      <label class="inline"><input type="checkbox" id="showVirtual"> 가상거래 보기</label>
+    </div>
+    <div class="tablewrap"><table id="tradesTbl"></table></div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <div class="row between"><h2>전략 · 리스크 설정</h2><button id="btnSaveCfg" class="primary small">저장/적용</button></div>
+      <form id="cfgForm" class="cfg"></form>
+    </section>
+    <section class="card">
+      <h2>로그</h2>
+      <div id="logs" class="logs mono small"></div>
+    </section>
+  </div>
+
+  <p class="disclaimer">⚠️ 레버리지 거래는 원금 이상의 손실이 발생할 수 있습니다. 어떤 알고리즘도 손실 없는 매매를 보장하지 않으며,
+    과거/가상 성과는 미래 수익을 보장하지 않습니다. 소액·데모로 검증 후 본인 책임하에 사용하세요.<br>
+    Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™</p>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
