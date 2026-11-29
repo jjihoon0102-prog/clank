@@ -5,7 +5,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
 header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 16px; background: #0d1117ee; border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: #0d1117ee; border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
 .brand { font-weight: 700; font-size: 16px; }
 .pill { padding: 4px 10px; border-radius: 99px; background: #30363d; font-size: 12px; }
 .pill.on { background: #1f6feb33; color: #79c0ff; } .pill.live { background: #2ea04333; color: #56d364; }
@@ -54,3 +54,12 @@ td:first-child, th:first-child { text-align: left; }
 .logs div { padding: 3px 0; border-bottom: 1px dashed #21262d; } .logs .warn { color: var(--amber); } .logs .error { color: #ff7b72; }
 .disclaimer { color: var(--muted); font-size: 12px; text-align: center; }
 .disclaimer a { color: var(--muted); }
+main { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (max-width: 600px) {
+  input, select { font-size: 16px; } /* iOS 입력 시 자동 확대 방지 */
+  button { padding: 10px 14px; }
+  #chart { height: 300px; }
+}
+#connectCard.connected .grid2, #connectCard.connected .hint, #connectCard.connected #btnConnect { display: none; }
+#connectCard.connected { padding-bottom: 10px; }
+@media (max-width: 600px) { .brand { font-size: 14px; } .pill { font-size: 11px; } }

@@ -28,6 +28,10 @@ function updateModeUI() {
   document.querySelectorAll(".paperonly").forEach((e) => e.classList.toggle("hidden", mt5));
 }
 $("mode").addEventListener("change", updateModeUI);
+$("token").addEventListener("change", async () => {
+  TOKEN = $("token").value.trim(); localStorageSet("token", TOKEN);
+  try { await loadConfig(); } catch (e) { alert("토큰 확인 실패: " + e.message); }
+});
 
 $("btnConnect").onclick = async () => {
   if ($("token").value) { TOKEN = $("token").value; localStorageSet("token", TOKEN); }
@@ -98,7 +102,7 @@ function initCharts() {
     timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a313c" },
     rightPriceScale: { borderColor: "#2a313c" }, crosshair: { mode: 0 },
   });
-  chart = LightweightCharts.createChart($("chart"), opts(380));
+  chart = LightweightCharts.createChart($("chart"), opts($("chart").clientHeight || 380));
   candles = chart.addCandlestickSeries({ upColor: "#2ea043", downColor: "#da3633", borderVisible: false, wickUpColor: "#2ea043", wickDownColor: "#da3633" });
   eqChart = LightweightCharts.createChart($("eqChart"), opts(180));
   eqSeries = eqChart.addAreaSeries({ lineColor: "#2f81f7", topColor: "#2f81f744", bottomColor: "#2f81f705", lineWidth: 2 });
@@ -119,6 +123,8 @@ function setLine(old, price, color, title) {
 // ---------------- 렌더 ----------------
 function render(s) {
   const pill = $("statusPill");
+  const connected = !!s.status && !["disconnected", "error", "stopped"].includes(s.status);
+  $("connectCard").classList.toggle("connected", connected);
   if (s.status === "disconnected" || !s.status) {
     pill.textContent = "연결 안 됨"; pill.className = "pill"; return;
   }
@@ -227,8 +233,8 @@ async function boot() {
   try {
     const meta = await api("/api/meta");
     $("servers").innerHTML = meta.servers.map((s) => `<option value="${s}">`).join("");
-    if (meta.auth) $("tokenWrap").classList.remove("hidden");
-    await loadConfig();
+    if (meta.auth) { $("tokenWrap").classList.remove("hidden"); $("token").value = TOKEN; }
+    await loadConfig().catch(() => {});
   } catch (e) {
     $("tokenWrap").classList.remove("hidden");
   }
