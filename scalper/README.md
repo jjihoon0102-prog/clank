@@ -6,7 +6,9 @@
 
 **https://raw.githack.com/jjihoon0102-prog/clank/claude/xauusd-scalping-strategy-pikwpd/scalper/webapp/index.html**
 
-공유 버튼 → **홈 화면에 추가**를 누르면 앱처럼 전체 화면으로 실행됩니다. 설치나 서버, 계정 없이 아이폰만으로 동작합니다.
+처음 열면 githack의 "External Content Notice" 화면이 나올 수 있습니다. **Open the page**를 한 번 누르면 이후에는 바로 열립니다. 공유 버튼 → **홈 화면에 추가**를 누르면 앱처럼 전체 화면으로 실행됩니다. 설치나 서버, 계정 없이 아이폰만으로 동작합니다.
+
+안내 화면 없이 쓰고 싶으면 GitHub 저장소에서 **Settings → Pages → Deploy from a branch → 이 브랜치 / (root)** 를 켜세요. 그러면 `https://jjihoon0102-prog.github.io/clank/scalper/webapp/` 로도 열립니다.
 
 | 탭 | 기능 |
 |---|---|
