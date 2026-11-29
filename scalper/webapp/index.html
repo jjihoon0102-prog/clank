@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gold Scalper AI</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gold AI">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* Layout: one-screen app — sticky header, scrolling view, fixed bottom tab bar (iOS style). Dark trading-terminal palette, gold accent. */
+:root {
+  --bg: #0f1115; --panel: #171a20; --panel2: #1d2129; --line: #2a2f39; --fg: #ebe7df; --muted: #8d929c; --dim: #5d636e;
+  --gold: #d8b25c; --gold-ink: #1a1408; --long: #34c08f; --short: #f06464; --warn: #eea53c; --info: #6fa8ff;
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  --num: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--ui); -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+[hidden] { display: none !important; }
+
+header.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.02em; }
+.brand .mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(145deg, #f0d27e, #b88a2c); color: var(--gold-ink); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.brand small { color: var(--muted); font-weight: 500; letter-spacing: 0; }
+.status { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.pill.ok { color: var(--long); border-color: color-mix(in srgb, var(--long) 40%, var(--line)); }
+.pill.bad { color: var(--short); border-color: color-mix(in srgb, var(--short) 40%, var(--line)); }
+.pill.warn { color: var(--warn); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; margin-right: 5px; vertical-align: 1px; }
+.dot.on { background: var(--long); box-shadow: 0 0 0 3px color-mix(in srgb, var(--long) 25%, transparent); }
+
+main { padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 90px) max(16px, env(safe-area-inset-left, 0px)); max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+section.view { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
+.card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.card h3 .sp { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--muted); } .dim { color: var(--dim); } .small { font-size: 12.5px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 380px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+
+/* price strip */
+.price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.price .big { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; }
+.chg.up { color: var(--long); } .chg.dn { color: var(--short); }
+
+/* signal card */
+.sig { border-radius: 18px; padding: 16px; border: 1px solid var(--line); background: var(--panel); position: relative; overflow: hidden; }
+.sig.long { border-color: color-mix(in srgb, var(--long) 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--long) 16%, var(--panel)), var(--panel) 60%); }
+.sig.short { border-color: color-mix(in srgb, var(--short) 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--short) 16%, var(--panel)), var(--panel) 60%); }
+.sig .dir { font-size: 26px; font-weight: 800; letter-spacing: 0.01em; }
+.sig.long .dir { color: var(--long); } .sig.short .dir { color: var(--short); }
+.lv { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: baseline; margin-top: 12px; }
+.lv .k { color: var(--muted); font-size: 13px; } .lv .v { font-size: 19px; font-weight: 600; } .lv .d { color: var(--muted); font-size: 12.5px; text-align: right; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.tag { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); }
+.tag.gold { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.meter { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; } .meter > i { display: block; height: 100%; background: var(--gold); }
+
+/* stats tiles */
+.tile { background: var(--panel2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.tile .k { font-size: 11.5px; color: var(--muted); letter-spacing: 0.03em; }
+.tile .v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+.pos { color: var(--long); } .neg { color: var(--short); }
+
+/* controls */
+.btn { appearance: none; border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 11px 14px; font-weight: 600; cursor: pointer; }
+.btn:active { transform: scale(0.985); }
+.btn.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 7px 10px; font-size: 13px; border-radius: 9px; }
+.btn.danger { color: var(--short); }
+.btn:disabled { opacity: 0.45; }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--gold) 22%, var(--panel2)); border-color: var(--gold); color: var(--gold); }
+label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); min-width: 0; }
+input[type=text], input[type=number], input[type=password], select { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; color: var(--fg); width: 100%; min-width: 0; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.switch:last-child { border-bottom: 0; }
+.switch input { width: 22px; height: 22px; accent-color: var(--gold); }
+
+.progress { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; } .progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b88a2c, var(--gold)); transition: width 0.25s; }
+#chart, #eqChart { width: 100%; height: 300px; border-radius: 10px; overflow: hidden; }
+#eqChart { height: 220px; }
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 11.5px; letter-spacing: 0.03em; }
+.list { display: flex; flex-direction: column; }
+.li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.li:last-child { border-bottom: 0; }
+.li .grow { flex: 1; min-width: 0; }
+.ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 700; }
+.badge.L { background: color-mix(in srgb, var(--long) 20%, transparent); color: var(--long); }
+.badge.S { background: color-mix(in srgb, var(--short) 20%, transparent); color: var(--short); }
+.badge.act { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); }
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.note b { color: var(--fg); font-weight: 600; }
+.warnbox { border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.55; }
+canvas.spark { width: 100%; height: 64px; display: block; }
+.log { font-family: var(--num); font-size: 12px; color: var(--muted); max-height: 160px; overflow: auto; white-space: pre-wrap; }
+
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 6px) max(8px, env(safe-area-inset-left, 0px)); }
+nav.tabs button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: 11px; color: var(--muted); cursor: pointer; }
+nav.tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+nav.tabs button[aria-current="page"] { color: var(--gold); }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 50; background: var(--panel2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 12px; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 8px 30px rgba(0,0,0,0.45); }
+.flash { animation: flash 1.2s ease-out 3; }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 70%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } .progress > i { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">Au</span><span>Gold Scalper AI <small>XAUUSD · 1m</small></span></div>
+  <div class="status">
+    <span id="mkt" class="pill">시장 확인 중</span>
+    <span id="feedSt" class="pill"><span class="dot"></span>피드</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ LIVE ============ -->
+  <section class="view" id="v-live">
+    <div class="card">
+      <div class="price">
+        <span class="big num" id="px">—</span>
+        <span class="chg num" id="pxChg"></span>
+        <span class="muted small" id="pxSrc"></span>
+      </div>
+      <div class="row small muted" style="margin-top:4px">
+        <span>현물 기준 <b class="num" id="spot">—</b></span>
+        <span>차이 <b class="num" id="basis">—</b></span>
+        <span>ATR(1m) <b class="num" id="atrNow">—</b></span>
+      </div>
+    </div>
+
+    <div id="sigBox"></div>
+
+    <div class="card">
+      <h3>AI 판단 상태 <span class="sp small muted" id="evalAt"></span></h3>
+      <div id="considered" class="note">실시간 데이터를 불러오는 중입니다…</div>
+    </div>
+
+    <div class="card">
+      <h3>차트 <span class="sp small muted">1분봉 · 신호 표시</span></h3>
+      <div id="chart"></div>
+    </div>
+
+    <div class="card">
+      <h3>실시간 시그널 기록 <span class="sp small" id="jSum"></span></h3>
+      <div id="journal" class="list"><div class="note">아직 시그널이 없습니다. 조건이 충족되면 알림과 함께 여기에 기록됩니다.</div></div>
+    </div>
+  </section>
+
+  <!-- ============ BACKTEST ============ -->
+  <section class="view" id="v-bt" hidden>
+    <div class="card">
+      <h3>백테스트 <span class="sp small muted" id="btData">데이터 로딩 중…</span></h3>
+      <div class="note" id="btNote"></div>
+      <div style="margin-top:12px" class="chips" id="btRange" role="group" aria-label="기간">
+        <button class="chip" data-r="oos" aria-pressed="true">표본 외 (모델 미학습 구간)</button>
+        <button class="chip" data-r="14">최근 2주</button>
+        <button class="chip" data-r="30">1개월</button>
+        <button class="chip" data-r="90">3개월</button>
+        <button class="chip" data-r="all">전체</button>
+        <button class="chip" data-r="live">실시간 피드 (최근 ~3일)</button>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="f">비용 프로필
+          <select id="btCost"><option value="ecn">ECN/Raw (스프레드+수수료 ≈ $0.3)</option><option value="standard">일반 계좌 (≈ $0.55, 보수적)</option></select>
+        </label>
+        <label class="f">1회 리스크 (% 잔고)
+          <input id="btRisk" type="number" min="0.1" max="5" step="0.1" value="0.5">
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btRun">백테스트 실행</button>
+        <span class="small muted" id="btTime"></span>
+      </div>
+      <div class="progress" style="margin-top:10px" hidden id="btProg"><i></i></div>
+    </div>
+    <div id="btOut" hidden>
+      <div class="card">
+        <h3>결과 <span class="sp small muted" id="btPeriod"></span></h3>
+        <div class="grid3" id="btTiles"></div>
+      </div>
+      <div class="card"><h3>누적 손익 (R)</h3><div id="eqChart"></div></div>
+      <div class="card"><h3>월별</h3><div class="tablewrap"><table id="btMonthly"></table></div></div>
+      <div class="card"><h3>셋업별 성과</h3><div class="tablewrap"><table id="btSetups"></table></div></div>
+      <div class="card"><h3>매매 기록 <span class="sp small muted">최근 순</span></h3><div class="tablewrap"><table id="btTrades"></table></div></div>
+    </div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section class="view" id="v-learn" hidden>
+    <div class="card">
+      <h3>AI 자가 학습</h3>
+      <div class="note">
+        한 번의 학습 라운드는 실제 XAUUSD 1분봉으로 다음을 수행합니다.<br>
+        ① 모든 셋업(스윕·FVG·오더블록·돌파·추세선·CHoCH·지지/저항)에 대해 <b>48가지 손절/익절/본전·트레일링 방식</b>으로 매매 기록 생성
+        ② 차트 패턴 딥러닝 모델의 출력층을 최신 매매 결과로 <b>미세조정</b>
+        ③ 유전 알고리즘으로 진입 기준·세션·포지션 관리(본전 이동·트레일링)를 <b>진화</b>
+        ④ 가장 최근 몇 주(학습에 쓰지 않은 구간)에서 기존 전략과 <b>대결</b> → 더 좋으면 새 전략으로 저장
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label class="f">검증(대결) 구간 <select id="lnHold"><option value="28">최근 4주</option><option value="35" selected>최근 5주</option><option value="49">최근 7주</option></select></label>
+        <label class="f">진화 구간 <select id="lnEvo"><option value="30">그 이전 30일</option><option value="45" selected>그 이전 45일</option><option value="60">그 이전 60일</option></select></label>
+        <label class="f">딥러닝 epoch <input id="lnEp" type="number" min="1" max="20" value="6"></label>
+        <label class="f">진화 세대 수 <input id="lnGen" type="number" min="4" max="60" value="18"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="lnRun">학습 라운드 실행</button>
+        <label class="row small muted"><input type="checkbox" id="lnAuto" checked style="accent-color:var(--gold)"> 더 좋으면 자동 적용</label>
+      </div>
+      <div class="progress" style="margin-top:10px" hidden id="lnProg"><i></i></div>
+      <div class="small muted" id="lnMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="card" id="lnOut" hidden>
+      <h3>학습 결과</h3>
+      <div id="lnRes"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><div class="small muted">딥러닝 손실 (낮을수록 좋음)</div><canvas class="spark" id="lnLoss"></canvas></div>
+        <div><div class="small muted">진화 적합도 (높을수록 좋음)</div><canvas class="spark" id="lnFit"></canvas></div>
+      </div>
+      <div class="row" style="margin-top:12px" id="lnActions"></div>
+    </div>
+    <div class="card">
+      <h3>학습 기록</h3>
+      <div id="lnHist" class="list"><div class="note">아직 기기에서 실행한 학습이 없습니다.</div></div>
+    </div>
+    <div class="card">
+      <h3>연구 리포트 <span class="sp small muted">11년 실제 데이터 워크포워드</span></h3>
+      <div id="report" class="note"></div>
+    </div>
+  </section>
+
+  <!-- ============ VAULT ============ -->
+  <section class="view" id="v-vault" hidden>
+    <div class="card">
+      <h3>전략 저장소 <span class="sp small muted" id="vaultCount"></span></h3>
+      <div class="note">전략(딥러닝 가중치 + 진입/청산 규칙 + 성과)은 이 기기의 저장소(IndexedDB)에 보관됩니다. 내보내기로 파일 백업, 가져오기로 복원할 수 있습니다.</div>
+      <div class="row" style="margin-top:12px">
+        <label class="btn small" for="impFile">가져오기 (.json)</label>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div id="vault" class="list"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="v-set" hidden>
+    <div class="card">
+      <h3>데이터 소스</h3>
+      <label class="f">실시간 시세
+        <select id="sSource"><option value="hyperliquid">Hyperliquid xyz:GOLD (키 불필요, 24시간)</option><option value="twelvedata">Twelve Data XAU/USD 현물 (무료 API 키)</option></select>
+      </label>
+      <label class="f" style="margin-top:10px" id="sKeyWrap">Twelve Data API 키 <input id="sKey" type="password" autocomplete="off" placeholder="twelvedata.com 에서 무료 발급"></label>
+      <label class="f" style="margin-top:10px">변동성 보정 계수 (ATR × 값)
+        <input id="sAtr" type="number" min="0.5" max="2.5" step="0.05">
+      </label>
+      <div class="note" style="margin-top:8px">Hyperliquid 1분봉은 실제 현물보다 봉 폭이 약 30% 작아(측정값 0.71배) 1.4로 보정해 학습 데이터와 맞춥니다.</div>
+    </div>
+    <div class="card">
+      <h3>계좌 · 리스크</h3>
+      <div class="grid2">
+        <label class="f">계좌 잔고 ($) <input id="sBal" type="number" min="100" step="100"></label>
+        <label class="f">1회 리스크 (%) <input id="sRisk" type="number" min="0.1" max="5" step="0.1"></label>
+        <label class="f">비용 프로필 <select id="sCost"><option value="ecn">ECN/Raw</option><option value="standard">일반 계좌</option></select></label>
+        <label class="f">가격 표시 <select id="sPx"><option value="feed">피드 가격</option><option value="spot">현물 보정 가격</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>알림</h3>
+      <div class="switch"><span>시그널 소리</span><input type="checkbox" id="sSound"></div>
+      <div class="switch"><span>화면 켜짐 유지 (실시간 감시 중)</span><input type="checkbox" id="sWake"></div>
+      <div class="switch"><span>시스템 알림 <span class="small muted">(홈 화면 앱에서 지원)</span></span><button class="btn small" id="sNotif">권한 요청</button></div>
+      <div class="note" style="margin-top:8px">iPhone은 앱이 화면에 열려 있을 때만 실시간 분석이 동작합니다. 홈 화면에 추가(공유 → 홈 화면에 추가)하고 화면 켜짐 유지를 권장합니다.</div>
+    </div>
+    <div class="card">
+      <h3>데이터</h3>
+      <div class="row"><button class="btn small" id="sReset">시그널 기록 지우기</button><button class="btn small danger" id="sWipe">전체 초기화</button></div>
+      <div class="note" style="margin-top:8px" id="sInfo"></div>
+    </div>
+    <div class="warnbox">이 앱은 연구·교육용 시그널 도구입니다. 백테스트와 학습 결과는 미래 수익을 보장하지 않으며, 레버리지 거래는 원금 손실 위험이 큽니다. 반드시 데모 계좌로 충분히 검증하세요.</div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="메뉴">
+  <button data-v="live" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>시그널</button>
+  <button data-v="bt"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/></svg>백테스트</button>
+  <button data-v="learn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>AI 학습</button>
+  <button data-v="vault"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg>전략</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

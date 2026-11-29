@@ -5,3 +5,5 @@ data/
 venv/
 .pytest_cache/
 *.csv
+scalper/research/__pycache__/
+!scalper/webapp/data/
